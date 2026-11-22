@@ -152,3 +152,17 @@ def test_chat_prompt_errors_when_new_placeholder_not_filled(missing_key):
 def test_mismatch_message_wording():
     from profile_builder import mismatch_message
     assert mismatch_message(3).startswith("일기 본문과 정확히 일치하지 않는 근거 문장 3개 (표현이 바뀌었을 수 있음")
+
+
+def test_create_profile_without_files(tmp_path, monkeypatch, result, fake_client_factory):
+    from profile_builder import create_profile
+    monkeypatch.chdir(tmp_path)
+    ok = fake_client_factory([json.dumps(SAMPLE_PROFILE, ensure_ascii=False)])
+    profile, missing = create_profile(result, output_path=None, client=ok, model="m", error_path=None)
+    assert profile.사건_기록 and missing == ["이건 일기에 없는 문장이다."]
+
+    bad = fake_client_factory(["x", "y", "z"])
+    with pytest.raises(ProfileBuildError) as e:
+        create_profile(result, output_path=None, client=bad, model="m", error_path=None)
+    assert "저장했습니다" not in str(e.value)
+    assert list(tmp_path.iterdir()) == []
