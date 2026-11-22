@@ -1,0 +1,11 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+profile.json
+profile_error.txt
+my_diaries.json
+eval_profile.json
+eval_result.md
