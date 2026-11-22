@@ -4,6 +4,8 @@
 > 1. `python -m venv .venv` → `.venv\Scripts\activate` → `pip install -r requirements.txt`
 > 2. `copy .env.example .env` 후 `.env`에 `OPENAI_API_KEY`, `OPENAI_MODEL` 입력
 > 3. `streamlit run app.py` → 브라우저에서 **📘 샘플로 시작** → 프로필 만들기 → 대화
+>
+> 인터넷 주소로 공개하려면 → [DEPLOY.md](DEPLOY.md) (Streamlit Community Cloud, 비밀번호 잠금 포함)
 
 내가 쓴 일기 20편 이상을 분석해 "그 시기의 나" 프로필(`profile.json`)을 만들고,
 그 프로필로 과거의 나처럼 말하는 상대와 터미널에서 대화하는 프로그램입니다.

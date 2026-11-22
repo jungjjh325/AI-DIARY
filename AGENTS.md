@@ -9,8 +9,13 @@
 - 모델명은 환경변수 `OPENAI_MODEL`에서만 읽는다. 코드에 기본값을 두지 않고, 없으면 한국어 에러로 안내.
 - API 키는 환경변수 `OPENAI_API_KEY`로만. 키를 코드/저장소에 넣지 않는다. `.env`는 `.gitignore`에 있다.
 - OpenAI API 외 외부 서비스 금지 (벡터 DB, 웹 프레임워크 금지). 일기 전체를 프롬프트에 통째로 넣는다.
-  - **예외:** 로컬 웹 데모 `app.py`에 한해 Streamlit 사용을 허용한다 (requirements.txt에 추가됨).
-    데모는 로컬에서만 실행하며, Streamlit 사용 통계 전송은 `.streamlit/config.toml`에서 끈다.
+  - **예외:** 웹 데모 `app.py`에 한해 Streamlit 사용을 허용한다 (requirements.txt에 추가됨).
+    Streamlit 사용 통계 전송은 `.streamlit/config.toml`에서 끈다.
+  - **웹 배포:** Streamlit Community Cloud 배포를 허용한다 (DEPLOY.md). 배포 시 `DIARY_AI_MODE="cloud"`로
+    - 서버에 profile.json / my_diaries.json / profile_error.txt를 쓰지 않는다 (여러 사람이 서버를 공유하므로).
+    - `APP_PASSWORD`가 없으면 앱을 열지 않는다. 세션당 프로필 3번, 메시지 60개로 제한한다.
+    - 개인정보 안내문을 클라우드용(서버 경유, 파일 미저장)으로 바꿔 표시한다.
+    - 키·모델·비밀번호는 Streamlit Secrets로만 받는다 (코드/저장소에 넣지 않음).
     그 외 웹 프레임워크, 외부 서비스, 벡터 DB는 여전히 금지.
   - 데모 UI에는 검증·프로필 생성·대화 로직을 복붙하지 않고 validate / profile_builder / chat 모듈을 재사용한다.
 
