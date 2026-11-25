@@ -18,6 +18,13 @@
     - 키·모델·비밀번호는 Streamlit Secrets로만 받는다 (코드/저장소에 넣지 않음).
     그 외 웹 프레임워크, 외부 서비스, 벡터 DB는 여전히 금지.
   - 데모 UI에는 검증·프로필 생성·대화 로직을 복붙하지 않고 validate / profile_builder / chat 모듈을 재사용한다.
+  - **예외: `backend/` (타임룸 앱 서버).** 「타임룸 백엔드 작업 지시서」에 따라 FastAPI, SQLAlchemy/Alembic, MySQL,
+    APScheduler, Anthropic SDK 사용을 허용한다. 규칙은 `backend/README.md`를 따른다.
+    - 루트의 validate / templates / schemas / prompts는 `backend/app/core/`로 이식해 쓴다. prompts는 원문 그대로 복사
+      (테스트로 같은지 검사). 백엔드에서 붙이는 지시는 `backend/app/core/prompts_extra/`에만 둔다.
+    - 키·비밀번호는 환경변수로만, 로그에 일기 본문·프롬프트·LLM 응답 원문을 남기지 않는다.
+    - 테스트는 `cd backend && python -m pytest`, API 키·MySQL 없이 통과해야 한다.
+    - 벡터 DB·파인튜닝은 여전히 금지.
 
 ## 검증 규칙 (validate.py)
 - 100자 미만 일기는 유효 일기에서 제외하고 편 번호를 출력.

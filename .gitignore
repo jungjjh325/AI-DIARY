@@ -10,3 +10,7 @@ my_diaries.json
 eval_profile.json
 eval_result.md
 .streamlit/secrets.toml
+# backend
+backend/.env
+backend/storage_data/
+backend/timeroom_dev.db
