@@ -1,6 +1,6 @@
 {
   "featureId": "F-001-backend-step1",
-  "phase": "tests",
+  "phase": "tests_review",
   "blocked": null,
   "approvals": {
     "design": {
@@ -45,6 +45,13 @@
       "to": "tests",
       "actor": "user",
       "note": "approve design"
+    },
+    {
+      "at": "2026-11-28T10:08:25.460Z",
+      "from": "tests",
+      "to": "tests_review",
+      "actor": "ai",
+      "note": "advance (red 확인)"
     }
   ]
 }
