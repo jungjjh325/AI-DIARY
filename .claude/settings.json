@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(harness approve:*)",
+      "Bash(harness reject:*)",
+      "Bash(harness unlock:*)",
+      "Bash(harness resume:*)",
+      "Bash(npx harness approve:*)",
+      "Bash(npx harness reject:*)",
+      "Bash(npx harness unlock:*)",
+      "Bash(npx harness resume:*)"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "nextSeq": 2,
+  "active": "F-001-backend-step1",
+  "features": [
+    {
+      "id": "F-001-backend-step1",
+      "title": "TimeRoom 백엔드 1단계: FastAPI 골격, 설정, MySQL·Alembic, 공통 에러 형식, /health, §5 전체 API 목(mock) 응답과 /docs 노출 (",
+      "createdAt": "2026-11-28T09:55:55.718Z"
+    }
+  ]
+}
