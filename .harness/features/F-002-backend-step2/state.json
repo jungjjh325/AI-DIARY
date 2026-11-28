@@ -1,18 +1,25 @@
 {
   "featureId": "F-002-backend-step2",
-  "phase": "tests_review",
+  "phase": "build",
   "blocked": null,
   "approvals": {
     "design": {
       "at": "2026-11-28T10:37:29.348Z",
       "by": "user"
     },
-    "tests": null
+    "tests": {
+      "at": "2026-11-28T10:53:34.730Z",
+      "by": "user"
+    }
   },
   "build": {
-    "currentTask": null,
-    "attempts": {},
-    "completed": []
+    "currentTask": "T-002",
+    "attempts": {
+      "T-001": 1
+    },
+    "completed": [
+      "T-001"
+    ]
   },
   "verify": {
     "reviewRounds": 0
@@ -52,6 +59,13 @@
       "to": "tests_review",
       "actor": "ai",
       "note": "advance (red 확인)"
+    },
+    {
+      "at": "2026-11-28T10:53:34.739Z",
+      "from": "tests_review",
+      "to": "build",
+      "actor": "user",
+      "note": "approve tests (테스트 잠금)"
     }
   ]
 }

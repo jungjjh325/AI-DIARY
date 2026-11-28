@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "approvedAt": "2026-11-28T10:53:34.730Z",
+  "algorithm": "sha256",
+  "files": {
+    "backend/tests/test_f002_auth.py": "13fac06158b87cc58a48367cd10708b4cb96f9092f7ae89577e85fc46a566bbc",
+    "backend/tests/test_f002_chat.py": "69a93d9fc421e31ecffcd88988d8e8c8fd487bdd5c5e9f9904d4668b9a2b21ac",
+    "backend/tests/test_f002_core.py": "c2e1cce1267abb3eadcd2fdf4a4ba160870084526babc7eae1e6422ece1893d2",
+    "backend/tests/test_f002_flow.py": "6058f5bc2cf289fffde54414a2223b3f462eb8fefe90938437707448fbfd3cb5",
+    "backend/tests/test_f002_survey.py": "213311e9f86159dd61738e1a3905514cfffa949a7bd9cee4197337937ee3d78d"
+  }
+}
