@@ -33,7 +33,7 @@ def test_ac_002_settings_defaults():
     from app.config import Settings
 
     s = Settings(_env_file=None)
-    assert s.ROOM_SIZE == 10
+    assert s.ROOM_SIZE == 30  # 2026-11-28 사용자 결정으로 기본값 10 → 30
     assert s.MIN_CHARS_PER_DIARY == 100
     assert s.MIN_TOTAL_CHARS == 0
     assert s.AUTO_BUILD is True
@@ -92,6 +92,6 @@ def test_ac_002_get_settings_returns_settings():
         get_settings.cache_clear()
     s = get_settings()
     assert isinstance(s, Settings)
-    assert s.ROOM_SIZE == 10
+    assert s.ROOM_SIZE == 30  # 2026-11-28 사용자 결정으로 기본값 10 → 30
     if hasattr(get_settings, "cache_clear"):
         get_settings.cache_clear()
