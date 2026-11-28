@@ -192,7 +192,7 @@ def upgrade() -> None:
     sa.ForeignKeyConstraint(['diary_id'], ['diaries.id'], ondelete='CASCADE'),
     sa.ForeignKeyConstraint(['owner_id'], ['users.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id'),
-    sa.UniqueConstraint('diary_id'),
+    sa.UniqueConstraint('diary_id', name='uq_shares_diary'),
     mysql_charset='utf8mb4',
     mysql_collate='utf8mb4_unicode_ci'
     )

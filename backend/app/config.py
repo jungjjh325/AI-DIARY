@@ -3,14 +3,19 @@
 비밀값(API 키, JWT 비밀값)은 환경변수로만 받고 코드에 기본값을 두지 않는다.
 """
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
+# 실행 위치와 상관없이 backend/.env만 읽는다 (루트 .env는 프로토타입용)
+ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
+
+
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(env_file=ENV_FILE, env_file_encoding="utf-8", extra="ignore")
 
     # 운영: mysql+pymysql://user:pass@host:3306/timeroom?charset=utf8mb4
     DATABASE_URL: str = "sqlite:///./timeroom.db"

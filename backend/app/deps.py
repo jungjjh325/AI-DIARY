@@ -15,6 +15,6 @@ def require_bearer(
 
     1단계(목)에서는 형식만 검사한다. 2단계에서 JWT 검증으로 교체한다.
     """
-    if credentials is None or credentials.scheme != "Bearer" or not credentials.credentials.strip():
+    if credentials is None or credentials.scheme.lower() != "bearer" or not credentials.credentials.strip():
         raise AppError(401, "UNAUTHORIZED", "로그인이 필요합니다.")
     return credentials.credentials.strip()
