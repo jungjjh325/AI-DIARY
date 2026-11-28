@@ -1,4 +1,14 @@
-"""AC-006(OpenAPI 노출), AC-007(목 응답 스키마·상태 코드·X-Mock), AC-008(핵심 응답 모양)."""
+"""AC-006(OpenAPI 노출), AC-007(목 응답 스키마·상태 코드·X-Mock), AC-008(핵심 응답 모양).
+
+2단계(F-002) 갱신: auth·users·survey·rooms·meta가 실제 구현으로 바뀌었다.
+- 실제 구현 경로는 X-Mock 헤더가 없어야 하고, 목으로 남은 경로(일기·미디어·커플·공유)만 X-Mock: true다.
+  상태 코드·응답 스키마 검증은 모든 경로에서 그대로 한다.
+- 실제 데이터가 필요한 경로는 준비 데이터를 만든다: 설문을 내서 방을 만들고(rooms/{id}, survey),
+  refresh·logout은 로그인해서 받은 실제 refresh 토큰을, signup은 고정 사용자와 다른 이메일을 쓴다.
+  build(202)는 ready·failed 방에서만 되므로 방을 failed로 바꾼 뒤 호출한다.
+- 설문 방의 근거는 항상 빈 목록(F-002 spec)이라 대화 응답의 "근거 예시가 비어 있지 않다"는 기대는
+  OpenAPI의 Evidence 모양 검증으로 바꿨다.
+"""
 
 import re
 from datetime import date, datetime
@@ -57,16 +67,20 @@ PNG_BYTES = (
 
 # (메서드, OpenAPI 경로, 실제 호출 경로, 요청 인자, 기대 상태, 본문 종류)
 # 본문 종류: json = 응답 스키마 검증, empty = 본문 없음, png = image/png 바이트
+# 2단계: 요청 인자가 REFRESH/SURVEY이면 테스트 안에서 실제 refresh 토큰·올바른 설문 답으로 만든다.
+#        실제 호출 경로의 {room_id}는 미리 만든 설문 방 id로 채운다.
+REFRESH = "REFRESH"
+SURVEY = "SURVEY"
 CASES = [
     ("POST", "/auth/signup", "/auth/signup",
-     {"json": {"email": "a@example.com", "password": "password123", "nickname": "하루"}}, 201, "json"),
+     {"json": {"email": "new@example.com", "password": "password123", "nickname": "하루"}}, 201, "json"),
     ("POST", "/auth/login", "/auth/login",
      {"json": {"email": "a@example.com", "password": "password123"}}, 200, "json"),
-    ("POST", "/auth/refresh", "/auth/refresh", {"json": {"refresh_token": "some-refresh-token"}}, 200, "json"),
-    ("POST", "/auth/logout", "/auth/logout", {"json": {"refresh_token": "some-refresh-token"}}, 204, "empty"),
+    ("POST", "/auth/refresh", "/auth/refresh", REFRESH, 200, "json"),
+    ("POST", "/auth/logout", "/auth/logout", REFRESH, 204, "empty"),
     ("DELETE", "/users/me", "/users/me", {}, 204, "empty"),
     ("GET", "/meta", "/meta", {}, 200, "json"),
-    ("PUT", "/survey", "/survey", {"json": {"answers": {"q1": "산책", "q2": "아침형"}}}, 200, "json"),
+    ("PUT", "/survey", "/survey", SURVEY, 200, "json"),
     ("GET", "/survey", "/survey", {}, 200, "json"),
     ("PUT", "/diaries/{date}", "/diaries/2026-01-15", {"json": DIARY_BODY}, 200, "json"),
     ("GET", "/diaries", "/diaries", {"params": {"from": "2026-01-01", "to": "2026-01-31"}}, 200, "json"),
@@ -77,11 +91,12 @@ CASES = [
     ("GET", "/media/{id}", "/media/1", {}, 200, "png"),
     ("POST", "/media/{id}/transcribe", "/media/1/transcribe", {}, 200, "json"),
     ("GET", "/rooms", "/rooms", {}, 200, "json"),
-    ("GET", "/rooms/{id}", "/rooms/1", {}, 200, "json"),
-    ("POST", "/rooms/{id}/build", "/rooms/1/build", {}, 202, "json"),
-    ("POST", "/rooms/{id}/chat", "/rooms/1/chat", {"json": {"message": "요즘 어때?", "mood": "평온"}}, 200, "json"),
-    ("GET", "/rooms/{id}/chat", "/rooms/1/chat", {}, 200, "json"),
-    ("DELETE", "/rooms/{id}/chat", "/rooms/1/chat", {}, 204, "empty"),
+    ("GET", "/rooms/{id}", "/rooms/{room_id}", {}, 200, "json"),
+    ("POST", "/rooms/{id}/build", "/rooms/{room_id}/build", {}, 202, "json"),
+    ("POST", "/rooms/{id}/chat", "/rooms/{room_id}/chat",
+     {"json": {"message": "요즘 어때?", "mood": "평온"}}, 200, "json"),
+    ("GET", "/rooms/{id}/chat", "/rooms/{room_id}/chat", {}, 200, "json"),
+    ("DELETE", "/rooms/{id}/chat", "/rooms/{room_id}/chat", {}, 204, "empty"),
     ("POST", "/couple/invites", "/couple/invites", {}, 201, "json"),
     ("POST", "/couple/accept", "/couple/accept", {"json": {"code": "ABCD1234"}}, 200, "json"),
     ("GET", "/couple", "/couple", {}, 200, "json"),
@@ -93,6 +108,22 @@ CASES = [
 ]
 
 ROOM_STATUSES = {"collecting", "ready", "building", "built", "failed"}
+
+# 2단계: 실제 구현으로 바뀐 경로 (X-Mock 없음). 나머지(일기·미디어·커플·공유)는 목으로 남는다.
+REAL_PATH_PREFIXES = ("/auth/", "/users/", "/meta", "/survey", "/rooms")
+
+
+def _is_real(oapi_path):
+    return oapi_path.startswith(REAL_PATH_PREFIXES)
+
+
+def _set_room_status(client, room_id, status):
+    """준비 데이터: 방 상태를 직접 바꾼다 (build 202는 ready·failed 방에서만 가능)."""
+    from app.models import Room
+
+    with client.app.state.session_factory() as db:
+        db.get(Room, room_id).status = status
+        db.commit()
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -250,23 +281,37 @@ def test_ac_006_no_unprefixed_duplicates(make_client):
 # AC-007
 # ---------------------------------------------------------------------------
 
-# AC-007: 각 경로가 문서화된 성공 상태 코드, 선언된 응답 스키마를 따르는 본문, X-Mock: true를 돌려준다
+# AC-007: 각 경로가 문서화된 성공 상태 코드와 선언된 응답 스키마를 따르는 본문을 돌려준다.
+#         2단계: 목으로 남은 경로만 X-Mock: true이고, 실제 구현 경로에는 X-Mock이 없다.
 @pytest.mark.parametrize(
     "method,oapi_path,real_path,kwargs,status,kind",
     CASES,
     ids=[f"{c[0]} {c[1]}" for c in CASES],
 )
 def test_ac_007_mock_response_contract(
-    make_client, auth_headers, method, oapi_path, real_path, kwargs, status, kind
+    make_client, auth_headers, make_survey_room, login_tokens, valid_survey_answers,
+    method, oapi_path, real_path, kwargs, status, kind
 ):
     client = make_client()
     spec = client.get("/openapi.json").json()
     op = _operation(spec, method, PREFIX + oapi_path)
 
-    res = client.request(method, PREFIX + real_path, headers=auth_headers, **kwargs)
+    # 2단계 준비 데이터: 설문 방을 만들고, 실제 refresh 토큰·올바른 설문 답을 쓴다
+    room_id = make_survey_room(client, auth_headers)
+    if kwargs == REFRESH:
+        kwargs = {"json": {"refresh_token": login_tokens(client)["refresh_token"]}}
+    elif kwargs == SURVEY:
+        kwargs = {"json": {"answers": valid_survey_answers(client)}}
+    if oapi_path == "/rooms/{id}/build":
+        _set_room_status(client, room_id, "failed")
+
+    res = client.request(method, PREFIX + real_path.format(room_id=room_id), headers=auth_headers, **kwargs)
     assert res.status_code == status, res.text
     assert str(status) in op.get("responses", {}), "성공 상태 코드가 OpenAPI에 문서화되지 않음"
-    assert res.headers.get("X-Mock") == "true"
+    if _is_real(oapi_path):
+        assert "X-Mock" not in res.headers, "실제 구현 경로에 X-Mock이 붙음"
+    else:
+        assert res.headers.get("X-Mock") == "true"
 
     if kind == "empty":
         assert res.content == b""
@@ -309,8 +354,9 @@ def test_ac_007_validator_rejects_wrong_body(make_client):
 # ---------------------------------------------------------------------------
 
 # AC-008: 방 목록의 각 항목에 status(5종 중 하나)와 progress {count, required}가 있다
-def test_ac_008_rooms_list_shape(make_client, auth_headers):
+def test_ac_008_rooms_list_shape(make_client, auth_headers, make_survey_room):
     client = make_client()
+    make_survey_room(client, auth_headers)  # 2단계: 방 목록은 실제 데이터 (설문 방 1개)
     res = client.get("/api/v1/rooms", headers=auth_headers)
     assert res.status_code == 200
     rooms = res.json()
@@ -326,16 +372,28 @@ def test_ac_008_rooms_list_shape(make_client, auth_headers):
 
 
 # AC-008: 대화 응답은 {reply, evidence: [{date, snippet}]}
-def test_ac_008_chat_reply_shape(make_client, auth_headers):
+def test_ac_008_chat_reply_shape(make_client, auth_headers, make_survey_room):
     client = make_client()
+    room_id = make_survey_room(client, auth_headers)  # 2단계: 실제로 대화할 수 있는 설문 방
     res = client.post(
-        "/api/v1/rooms/1/chat", json={"message": "그때 무슨 일 있었어?", "mood": "슬픔"}, headers=auth_headers
+        f"/api/v1/rooms/{room_id}/chat", json={"message": "그때 무슨 일 있었어?", "mood": "슬픔"},
+        headers=auth_headers,
     )
     assert res.status_code == 200
     body = res.json()
     assert set(body.keys()) == {"reply", "evidence"}
     assert isinstance(body["reply"], str) and body["reply"].strip()
-    assert isinstance(body["evidence"], list) and body["evidence"], "근거 예시가 비어 있음"
+    # 2단계: 설문 방은 일기가 없어 근거가 항상 빈 목록이다 (F-002 spec). 그래서 "근거 예시가 비어 있지 않다"
+    # 대신 계약(OpenAPI)의 근거 항목 모양이 {date(날짜), snippet} 필수인지 확인한다.
+    assert isinstance(body["evidence"], list)
+    spec = client.get("/openapi.json").json()
+    reply_schema = _resolve(spec, _response_schema(spec, _operation(spec, "POST", PREFIX + "/rooms/{id}/chat"), 200))
+    ev_schema = _resolve(spec, reply_schema["properties"]["evidence"]["items"])
+    assert set(ev_schema.get("required", [])) >= {"date", "snippet"}
+    assert ev_schema["properties"]["date"].get("format") == "date"
+    validate(spec, ev_schema, {"date": "2026-01-15", "snippet": "소금빵"})
+    with pytest.raises(AssertionError):
+        validate(spec, ev_schema, {"date": "2026-01-15"})
     for ev in body["evidence"]:
         assert set(ev.keys()) == {"date", "snippet"}
         assert DATE_RE.match(ev["date"]), ev["date"]
