@@ -1,12 +1,42 @@
-"""설정 stub. 구현 단계에서 pydantic-settings 기반 Settings로 교체한다."""
+"""환경변수 → 설정.
+
+비밀값(API 키, JWT 비밀값)은 환경변수로만 받고 코드에 기본값을 두지 않는다.
+"""
+from functools import lru_cache
+from typing import Annotated
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
-class Settings:
-    """환경변수 → 설정 (stub)."""
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    def __init__(self, *args, **kwargs):
-        raise NotImplementedError
+    # 운영: mysql+pymysql://user:pass@host:3306/timeroom?charset=utf8mb4
+    DATABASE_URL: str = "sqlite:///./timeroom.db"
+
+    # 방 생성 규칙 (지시서 §1 기본값)
+    ROOM_SIZE: int = 10
+    MIN_CHARS_PER_DIARY: int = 100
+    MIN_TOTAL_CHARS: int = 0
+    AUTO_BUILD: bool = True
+
+    # 비밀값·모델명: 기본값 없음
+    OPENAI_API_KEY: str | None = None
+    OPENAI_MODEL: str | None = None
+    JWT_SECRET: str | None = None
+
+    # 프론트 개발 서버 등 허용 출처. 환경변수는 쉼표 구분 문자열 ("http://a,http://b")
+    CORS_ORIGINS: Annotated[list[str], NoDecode] = []
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def _split_origins(cls, value):
+        if isinstance(value, str):
+            return [o.strip() for o in value.split(",") if o.strip()]
+        return value
 
 
+@lru_cache
 def get_settings() -> Settings:
-    raise NotImplementedError
+    return Settings()
