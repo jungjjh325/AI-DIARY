@@ -41,10 +41,10 @@ SAMPLE_CONTENT = (
 
 
 def diary(day: date = date(2026, 1, 15), content: str = SAMPLE_CONTENT, emotion: str = "기쁨",
-          emotion_reason: str | None = "날씨", source: str = "text") -> s.DiaryOut:
+          emotion_reason: str | None = "날씨", source: str = "text", min_chars: int = 100) -> s.DiaryOut:
     return s.DiaryOut(
         date=day, content=content, emotion=emotion, emotion_reason=emotion_reason, source=source,
-        media=[media()], char_count=len(content), is_valid=len(content) >= 100, shared=False,
+        media=[media()], char_count=len(content), is_valid=len(content) >= min_chars, shared=False,
         created_at=NOW, updated_at=NOW,
     )
 

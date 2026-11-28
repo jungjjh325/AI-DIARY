@@ -95,4 +95,9 @@ def transcribe(id: int):
 
 @router.api_route("/diaries/{rest:path}", methods=["GET", "PUT", "DELETE"], include_in_schema=False)
 def invalid_diary_path(rest: str):
-    raise AppError(422, "VALIDATION_ERROR", "입력값이 올바르지 않습니다: date (YYYY-MM-DD 형식)")
+    try:
+        date.fromisoformat(rest.split("/", 1)[0])
+    except ValueError:
+        raise AppError(422, "VALIDATION_ERROR", "입력값이 올바르지 않습니다: date (YYYY-MM-DD 형식)") from None
+    # 날짜는 맞는데 하위 경로가 없는 경우
+    raise AppError(404, "NOT_FOUND", "요청한 경로나 데이터를 찾을 수 없습니다.")

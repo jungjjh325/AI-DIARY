@@ -12,4 +12,4 @@ eval_result.md
 .streamlit/secrets.toml
 .harness/tmp/
 backend/.env
-*.db
+backend/*.db

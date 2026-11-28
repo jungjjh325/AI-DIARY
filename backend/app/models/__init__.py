@@ -175,11 +175,11 @@ class CoupleInvite(Base):
 
 class Share(Base):
     __tablename__ = "shares"
-    __table_args__ = (MYSQL_OPTS,)
+    __table_args__ = (UniqueConstraint("diary_id", name="uq_shares_diary"), MYSQL_OPTS)
     id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
     couple_id: Mapped[int] = mapped_column(BigId, ForeignKey("couples.id", ondelete="CASCADE"), index=True)
     owner_id: Mapped[int] = mapped_column(BigId, _user_fk(), index=True)
-    diary_id: Mapped[int] = mapped_column(BigId, ForeignKey("diaries.id", ondelete="CASCADE"), unique=True)
+    diary_id: Mapped[int] = mapped_column(BigId, ForeignKey("diaries.id", ondelete="CASCADE"))
     content_snapshot: Mapped[str] = mapped_column(LongText)
     shared_at: Mapped[datetime] = mapped_column(DateTime)
     expires_at: Mapped[datetime] = mapped_column(DateTime, index=True)
