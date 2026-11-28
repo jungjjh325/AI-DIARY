@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./timeroom.db"
 
     # 방 생성 규칙 (지시서 §1 기본값)
-    ROOM_SIZE: int = 10
+    ROOM_SIZE: int = 30  # 2026-11-28 결정: 데이터를 충분히 모으려고 10 → 30
     MIN_CHARS_PER_DIARY: int = 100
     MIN_TOTAL_CHARS: int = 0
     AUTO_BUILD: bool = True
