@@ -5,10 +5,10 @@ from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile
 
 from app import mock
 from app import schemas as s
-from app.deps import require_bearer
+from app.deps import get_current_user
 from app.errors import AppError
 
-router = APIRouter(dependencies=[Depends(require_bearer), Depends(mock.mark_mock)])
+router = APIRouter(dependencies=[Depends(get_current_user), Depends(mock.mark_mock)])
 
 
 # ----- 일기 -----

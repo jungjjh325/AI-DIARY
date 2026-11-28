@@ -5,9 +5,9 @@ from fastapi import APIRouter, Depends
 
 from app import mock
 from app import schemas as s
-from app.deps import require_bearer
+from app.deps import get_current_user
 
-router = APIRouter(tags=["couple"], dependencies=[Depends(require_bearer), Depends(mock.mark_mock)])
+router = APIRouter(tags=["couple"], dependencies=[Depends(get_current_user), Depends(mock.mark_mock)])
 
 
 @router.post("/couple/invites", response_model=s.InviteOut, status_code=201)
