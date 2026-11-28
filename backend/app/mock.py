@@ -51,10 +51,12 @@ def diary(day: date = date(2026, 1, 15), content: str = SAMPLE_CONTENT, emotion:
 
 def rooms(required: int) -> list[s.RoomOut]:
     return [
-        s.RoomOut(id=1, kind="survey", seq=1, status="built", progress=s.Progress(count=1, required=1),  # 설문 방: 설문 1개로 완성
+        # 설문 방: 설문 1개로 완성
+        s.RoomOut(id=1, kind="survey", seq=1, status="built", progress=s.Progress(count=1, required=1),
                   period_start=date(2026, 1, 1), period_end=date(2026, 1, 1),
                   profile_summary="설문으로 만든 임시 인격이에요.", created_at=NOW),
-        s.RoomOut(id=2, kind="diary", seq=1, status="built", progress=s.Progress(count=required, required=required),
+        s.RoomOut(id=2, kind="diary", seq=1, status="built",
+                  progress=s.Progress(count=required, required=required),
                   period_start=date(2026, 1, 2), period_end=date(2026, 1, 11),
                   profile_summary="산책과 빵을 좋아하고 과제에 쫓기던 1월 초의 나.", created_at=NOW),
         s.RoomOut(id=3, kind="diary", seq=2, status="collecting",
@@ -66,7 +68,9 @@ def rooms(required: int) -> list[s.RoomOut]:
 def chat_reply() -> s.ChatReply:
     return s.ChatReply(
         reply="아 그날? 아침에 산책 나갔다가 소금빵 사 왔잖아 ㅋㅋ 과제 때문에 정신없었는데 그래도 좋았어",
-        evidence=[s.Evidence(date=date(2026, 1, 15), snippet="돌아오는 길에 빵집에 들러 소금빵을 샀는데 아직 따뜻했다.")],
+        evidence=[
+            s.Evidence(date=date(2026, 1, 15), snippet="돌아오는 길에 빵집에 들러 소금빵을 샀는데 아직 따뜻했다."),
+        ],
     )
 
 
