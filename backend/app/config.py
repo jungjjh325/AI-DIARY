@@ -31,6 +31,13 @@ class Settings(BaseSettings):
     OPENAI_MODEL: str | None = None
     JWT_SECRET: str | None = None
 
+    # 토큰 유효 시간
+    ACCESS_TOKEN_MINUTES: int = 30
+    REFRESH_TOKEN_DAYS: int = 14
+
+    # LLM 제공자: openai | fake (fake는 키 없이 정해진 답을 준다. 프론트 개발용)
+    LLM_PROVIDER: str = "openai"
+
     # 프론트 개발 서버 등 허용 출처. 환경변수는 쉼표 구분 문자열 ("http://a,http://b")
     CORS_ORIGINS: Annotated[list[str], NoDecode] = []
 

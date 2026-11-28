@@ -1,20 +1,44 @@
-"""공용 의존성."""
-from fastapi import Depends
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+"""공용 의존성: DB 세션, 현재 시각, LLM, 로그인 사용자."""
+from datetime import datetime
 
+from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
+
+from app.db import get_db
 from app.errors import AppError
+from app.models import User
+from app.services.auth import decode_access_token
 
 # OpenAPI(/docs)에 Bearer 인증 방식을 노출한다. 오류 형식은 직접 만든다(auto_error=False).
 bearer_scheme = HTTPBearer(auto_error=False, description="로그인 후 받은 access_token")
 
+__all__ = ["bearer_scheme", "get_current_user", "get_db", "get_llm", "get_now", "get_settings_dep"]
 
-def require_bearer(
+
+def get_now(request: Request) -> datetime:
+    """현재 시각(UTC). 테스트는 create_app(clock=...)으로 고정한다."""
+    return request.app.state.clock()
+
+
+def get_llm(request: Request):
+    return request.app.state.llm
+
+
+def get_settings_dep(request: Request):
+    return request.app.state.settings
+
+
+def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> str:
-    """Authorization: Bearer <토큰>을 요구한다.
-
-    1단계(목)에서는 형식만 검사한다. 2단계에서 JWT 검증으로 교체한다.
-    """
+    db: Session = Depends(get_db),
+) -> User:
+    """유효한 access 토큰의 사용자. 없거나 무효하면 401."""
     if credentials is None or credentials.scheme.lower() != "bearer" or not credentials.credentials.strip():
         raise AppError(401, "UNAUTHORIZED", "로그인이 필요합니다.")
-    return credentials.credentials.strip()
+    user_id = decode_access_token(credentials.credentials.strip(), request.app.state.settings, get_now(request))
+    user = db.get(User, user_id)
+    if user is None:  # 탈퇴한 사용자의 토큰
+        raise AppError(401, "UNAUTHORIZED", "로그인이 필요합니다.")
+    return user
