@@ -1,47 +1,70 @@
-"""인증·사용자·설문 (1단계 목)."""
-from fastapi import APIRouter, Depends, Request
+"""인증·사용자·설문."""
+from datetime import datetime
 
-from app import mock
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
+from sqlalchemy.orm import Session
+
 from app import schemas as s
-from app.deps import require_bearer
+from app.deps import get_current_user, get_db, get_llm, get_now, get_settings_dep
+from app.errors import AppError
+from app.models import User
+from app.services import auth, persona, survey
 
-public = APIRouter(dependencies=[Depends(mock.mark_mock)])
-protected = APIRouter(dependencies=[Depends(require_bearer), Depends(mock.mark_mock)])
+public = APIRouter()
+protected = APIRouter()
 
 
 @public.post("/auth/signup", response_model=s.TokenPair, status_code=201, tags=["auth"])
-def signup(body: s.SignupIn):
-    return mock.tokens()
+def signup(body: s.SignupIn, db: Session = Depends(get_db), settings=Depends(get_settings_dep),
+           now: datetime = Depends(get_now)):
+    """가입하고 바로 로그인 토큰을 받는다. 이메일 중복은 409 EMAIL_TAKEN."""
+    return auth.signup(db, body, settings, now)
 
 
 @public.post("/auth/login", response_model=s.TokenPair, tags=["auth"])
-def login(body: s.LoginIn):
-    return mock.tokens()
+def login(body: s.LoginIn, db: Session = Depends(get_db), settings=Depends(get_settings_dep),
+          now: datetime = Depends(get_now)):
+    """실패는 401 INVALID_CREDENTIALS."""
+    return auth.login(db, body, settings, now)
 
 
 @public.post("/auth/refresh", response_model=s.TokenPair, tags=["auth"])
-def refresh(body: s.RefreshIn):
-    return mock.tokens()
+def refresh(body: s.RefreshIn, db: Session = Depends(get_db), settings=Depends(get_settings_dep),
+            now: datetime = Depends(get_now)):
+    """refresh 토큰으로 새 토큰 쌍을 받는다. 쓴 토큰은 폐기된다. 무효하면 401 INVALID_REFRESH_TOKEN."""
+    return auth.rotate_refresh(db, body.refresh_token, settings, now)
 
 
 @protected.post("/auth/logout", status_code=204, tags=["auth"])
-def logout(body: s.RefreshIn):
-    return None
+def logout(body: s.RefreshIn, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+           now: datetime = Depends(get_now)):
+    auth.revoke_refresh(db, user, body.refresh_token, now)
 
 
 @protected.delete("/users/me", status_code=204, tags=["users"])
-def delete_me():
-    """계정과 일기·파일을 모두 삭제한다."""
-    return None
+def delete_me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """계정과 모든 데이터(설문·방·인격·대화·토큰·일기)를 삭제한다."""
+    db.delete(user)
+    db.commit()
 
 
 @protected.put("/survey", response_model=s.SurveyOut, tags=["survey"])
-def put_survey(body: s.SurveyIn):
-    """설문을 저장하고 임시 인격 방을 만든다."""
-    return s.SurveyOut(answers=body.answers, created_at=mock.NOW, room_id=1)
+def put_survey(body: s.SurveyIn, request: Request, background: BackgroundTasks,
+               user: User = Depends(get_current_user), db: Session = Depends(get_db),
+               llm=Depends(get_llm), now: datetime = Depends(get_now)):
+    """설문을 저장하고 임시 인격 생성을 시작한다(방 status=building). 다시 내면 인격을 새로 만들고 대화 기록을 지운다.
+
+    생성이 끝났는지는 `GET /rooms/{room_id}`의 status로 확인한다.
+    """
+    room = survey.submit_survey(db, user, body.answers, now)
+    background.add_task(persona.run_build, request.app.state.session_factory, llm, room.id)
+    return survey.survey_out(survey.get_survey(db, user), room)
 
 
 @protected.get("/survey", response_model=s.SurveyOut, tags=["survey"])
-def get_survey(request: Request):
-    return s.SurveyOut(answers={"q1": "바쁘지만 소소하게 즐거운 하루", "q2": "반말·편하게"},
-                       created_at=mock.NOW, room_id=1)
+def get_survey(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    row = survey.get_survey(db, user)
+    room = survey.survey_room(db, user)
+    if row is None or room is None:
+        raise AppError(404, "NOT_FOUND", "아직 설문을 내지 않았습니다.")
+    return survey.survey_out(row, room)
