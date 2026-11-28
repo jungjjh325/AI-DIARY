@@ -1,12 +1,22 @@
-"""앱 팩토리 stub. 구현 단계에서 create_app()과 모듈 수준 app을 만든다."""
+"""앱 팩토리."""
+from fastapi import FastAPI
+
+from app.config import Settings, get_settings
+from app.db import make_engine, make_session_factory
+from app.routers import health
+
+API_PREFIX = "/api/v1"
 
 
-def create_app(settings=None):
-    raise NotImplementedError
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    app = FastAPI(title="TimeRoom API", version="0.1.0")
+    app.state.settings = settings
+    app.state.engine = make_engine(settings.DATABASE_URL)
+    app.state.session_factory = make_session_factory(app.state.engine)
+
+    app.include_router(health.router)
+    return app
 
 
-def __getattr__(name):
-    # stub: 모듈 수준 app은 구현 단계에서 `app = create_app()`으로 만든다.
-    if name == "app":
-        raise NotImplementedError
-    raise AttributeError(name)
+app = create_app()

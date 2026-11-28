@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "approvedAt": "2026-11-28T10:09:39.813Z",
+  "algorithm": "sha256",
+  "files": {
+    "backend/tests/conftest.py": "5b5c596b25ce4de324fa5c9544fb3ffc6f1e9d004ad4db73e46b99ddc7a119d1",
+    "backend/tests/test_cors.py": "c4aea3074ffbf97aeffa061a5445b6d634d1abb6068f8a388d7356a7b20c0264",
+    "backend/tests/test_errors_auth.py": "0c6817a4ac6671780fd56b19120f11d8b2714180e6bd6ba62cc1b42ba8aad687",
+    "backend/tests/test_health_config.py": "24817ce0fa00ab1ae2d1af7eefee06f6ece590bdf6801cfd7c4122f021ae136b",
+    "backend/tests/test_meta.py": "09dc58cac535ca64af774ef4f1df18f03ad559b0d147c78de97d2ea8e7c8de1a",
+    "backend/tests/test_migrations.py": "1bc3c8f7bd97bbb0089e16dfa9a23280c8727401bd3a8a121728111e0da775e7",
+    "backend/tests/test_mock_api.py": "46984945b20807898a53f8bcc75ede15a0ce0655fa1b3d5770e82179685bfb0c"
+  }
+}
