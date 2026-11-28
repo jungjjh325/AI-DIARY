@@ -1,12 +1,17 @@
 {
   "version": 1,
-  "nextSeq": 2,
-  "active": "F-001-backend-step1",
+  "nextSeq": 3,
+  "active": "F-002-backend-step2",
   "features": [
     {
       "id": "F-001-backend-step1",
       "title": "TimeRoom 백엔드 1단계: FastAPI 골격, 설정, MySQL·Alembic, 공통 에러 형식, /health, §5 전체 API 목(mock) 응답과 /docs 노출 (",
       "createdAt": "2026-11-28T09:55:55.718Z"
+    },
+    {
+      "id": "F-002-backend-step2",
+      "title": "TimeRoom 백엔드 2단계: 인증(가입·로그인·토큰 갱신·로그아웃·탈퇴), /meta, core 이식(validate·templates·profile·prompts), LLM ",
+      "createdAt": "2026-11-28T10:27:14.237Z"
     }
   ]
 }
