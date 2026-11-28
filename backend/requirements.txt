@@ -7,3 +7,6 @@ cryptography>=42      # MySQL 8 기본 인증(caching_sha2_password)
 pydantic>=2.5
 pydantic-settings>=2.3
 python-multipart>=0.0.9
+argon2-cffi>=23.1     # 비밀번호 해시
+PyJWT>=2.8            # access 토큰
+openai>=1.40          # LLM_PROVIDER=openai
