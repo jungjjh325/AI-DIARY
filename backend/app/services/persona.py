@@ -102,20 +102,25 @@ def _load_prompt_input(session_factory, room_id: int):
         if room.kind == "survey":
             survey = db.query(Survey).filter(Survey.user_id == room.user_id).one_or_none()
             if survey is None:
-                return ("error", None, None)
+                return ("error", None, None, None)
             prompt = survey_prompt(survey.answers, meta_values.SURVEY_QUESTIONS, room.period_start.isoformat())
-            return ("survey", prompt, [])
+            return ("survey", prompt, [], (dict(survey.answers), survey.created_at))
         snapshots = db.query(RoomDiary).filter(RoomDiary.room_id == room_id).all()
         if not snapshots:
-            return ("error", None, None)
-        return ("diary", diary_prompt(room, snapshots), [d.content_snapshot for d in snapshots])
+            return ("error", None, None, None)
+        return ("diary", diary_prompt(room, snapshots), [d.content_snapshot for d in snapshots], None)
 
 
-def _finish(session_factory, room_id: int, profile: Profile | None, unmatched: list[str]) -> None:
+def _finish(session_factory, room_id: int, profile: Profile | None, unmatched: list[str], source=None) -> None:
+    """결과를 저장한다. source(설문 답, 작성 시각)가 지금 설문과 다르면 그 사이 다시 낸 것이므로 버린다."""
     with session_factory() as db:
         room = db.get(Room, room_id)
         if room is None or room.status != "building":  # 그 사이 삭제·재요청된 방
             return
+        if source is not None:
+            survey = db.query(Survey).filter(Survey.user_id == room.user_id).one_or_none()
+            if survey is None or (dict(survey.answers), survey.created_at) != source:
+                return  # 새 설문의 생성 작업이 결과를 저장한다
         db.execute(delete(Persona).where(Persona.room_id == room_id))
         if profile is None:
             room.status = "failed"
@@ -132,7 +137,7 @@ def run_build(session_factory, llm: LLMClient, room_id: int) -> None:
         loaded = _load_prompt_input(session_factory, room_id)
         if loaded is None:
             return
-        kind, prompt, contents = loaded
+        kind, prompt, contents, source = loaded
         if kind == "error":
             _finish(session_factory, room_id, None, [])
             return
@@ -141,10 +146,10 @@ def run_build(session_factory, llm: LLMClient, room_id: int) -> None:
             profile, unmatched = neutralize_survey_profile(profile), []
         else:
             unmatched = find_missing_evidence(profile, contents)
-        _finish(session_factory, room_id, profile, unmatched)
+        _finish(session_factory, room_id, profile, unmatched, source)
     except (ProfileBuildError, LLMError) as e:
         logger.warning("인격 생성 실패: room_id=%s (%s)", room_id, type(e).__name__)
-        _finish(session_factory, room_id, None, [])
+        _finish(session_factory, room_id, None, [], locals().get("source"))
     except Exception:
         logger.exception("인격 생성 중 예기치 않은 오류: room_id=%s", room_id)
-        _finish(session_factory, room_id, None, [])
+        _finish(session_factory, room_id, None, [], locals().get("source"))

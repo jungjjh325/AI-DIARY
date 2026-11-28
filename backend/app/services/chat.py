@@ -67,6 +67,7 @@ def send_message(db: Session, llm: LLMClient, user: User, room_id: int, message:
     )
     messages = [{"role": "system", "content": system}, *_recent_turns(db, room.id),
                 {"role": "user", "content": message}]
+    persona_built_at = persona.built_at
     db.rollback()  # LLM을 기다리는 동안 트랜잭션을 열어 두지 않는다
 
     try:
@@ -76,6 +77,11 @@ def send_message(db: Session, llm: LLMClient, user: User, room_id: int, message:
         raise AppError(502, "LLM_ERROR", "AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.") from None
 
     reply, dates = parse_reply(raw, set(diaries))
+    # AI를 기다리는 사이 방이 다시 만들어졌으면(설문 재제출 등) 옛 인격의 답은 저장하지 않는다
+    db.refresh(room)
+    current = db.get(Persona, room.id)
+    if room.status != "built" or current is None or current.built_at != persona_built_at:
+        raise AppError(409, "ROOM_NOT_READY", "그 사이 인격이 다시 만들어졌습니다. 다시 보내 주세요.")
     when = to_db_time(now)
     db.add(ChatMessage(room_id=room.id, role="user", content=message, mood=mood, evidence_dates=[], created_at=when))
     db.add(ChatMessage(room_id=room.id, role="assistant", content=reply, mood=mood, evidence_dates=dates,

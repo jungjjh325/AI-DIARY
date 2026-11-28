@@ -11,6 +11,7 @@ from app.models import ChatMessage, Persona, Room, Survey, User
 from app.services.auth import from_db_time, to_db_time
 
 SURVEY_ROOM_SEQ = 1
+MAX_ANSWER_CHARS = 500  # 답 하나의 최대 글자 수 (프롬프트가 너무 길어지지 않게)
 
 
 def _invalid(detail: str) -> AppError:
@@ -31,6 +32,8 @@ def validate_answers(answers: dict, questions: list[dict]) -> None:
         values = value if isinstance(value, list) else [value]
         if not values or any(not isinstance(v, str) or not v.strip() for v in values):
             raise _invalid(f"{q['id']} 답이 비어 있음")
+        if any(len(v) > MAX_ANSWER_CHARS for v in values):
+            raise _invalid(f"{q['id']} 답이 {MAX_ANSWER_CHARS}자를 넘음")
         if q["kind"] == "choice":
             if isinstance(value, list) or value not in q["choices"]:
                 raise _invalid(f"{q['id']}는 선택지 중 하나여야 함")

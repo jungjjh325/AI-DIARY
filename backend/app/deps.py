@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.errors import AppError
 from app.models import User
-from app.services.auth import decode_access_token
+from app.services.auth import decode_access_payload, from_db_time
 
 # OpenAPI(/docs)에 Bearer 인증 방식을 노출한다. 오류 형식은 직접 만든다(auto_error=False).
 bearer_scheme = HTTPBearer(auto_error=False, description="로그인 후 받은 access_token")
@@ -37,8 +37,11 @@ def get_current_user(
     """유효한 access 토큰의 사용자. 없거나 무효하면 401."""
     if credentials is None or credentials.scheme.lower() != "bearer" or not credentials.credentials.strip():
         raise AppError(401, "UNAUTHORIZED", "로그인이 필요합니다.")
-    user_id = decode_access_token(credentials.credentials.strip(), request.app.state.settings, get_now(request))
+    user_id, issued_at = decode_access_payload(
+        credentials.credentials.strip(), request.app.state.settings, get_now(request)
+    )
     user = db.get(User, user_id)
-    if user is None:  # 탈퇴한 사용자의 토큰
+    # 탈퇴한 사용자의 토큰, 또는 탈퇴 후 같은 id로 새로 가입한 사람(가입 전에 발급된 토큰)은 거부
+    if user is None or issued_at < int(from_db_time(user.created_at).timestamp()):
         raise AppError(401, "UNAUTHORIZED", "로그인이 필요합니다.")
     return user

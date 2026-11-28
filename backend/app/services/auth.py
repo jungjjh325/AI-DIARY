@@ -6,7 +6,8 @@ from datetime import UTC, datetime, timedelta
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from sqlalchemy import select
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import schemas as s
@@ -14,6 +15,7 @@ from app.errors import AppError
 from app.models import RefreshToken, User
 
 _hasher = PasswordHasher()
+_DUMMY_HASH = _hasher.hash("timeroom-dummy-password")  # 없는 이메일도 같은 시간이 걸리게
 ALGORITHM = "HS256"
 
 
@@ -61,7 +63,11 @@ def create_access_token(user_id: int, settings, now: datetime) -> str:
 
 
 def decode_access_token(token: str, settings, now: datetime) -> int:
-    """유효하면 user_id. 만료는 TOKEN_EXPIRED, 그 밖의 문제는 UNAUTHORIZED (401).
+    return decode_access_payload(token, settings, now)[0]
+
+
+def decode_access_payload(token: str, settings, now: datetime) -> tuple[int, int]:
+    """유효하면 (user_id, iat). 만료는 TOKEN_EXPIRED, 그 밖의 문제는 UNAUTHORIZED (401).
 
     만료 검사는 주입된 now로 한다(테스트에서 시각을 고정할 수 있게).
     """
@@ -77,7 +83,7 @@ def decode_access_token(token: str, settings, now: datetime) -> int:
     if now.timestamp() >= float(payload["exp"]):
         raise AppError(401, "TOKEN_EXPIRED", "로그인이 만료되었습니다. 토큰을 갱신해 주세요.")
     try:
-        return int(payload["sub"])
+        return int(payload["sub"]), int(payload.get("iat", 0))
     except (TypeError, ValueError):
         raise AppError(401, "UNAUTHORIZED", "로그인이 필요합니다.") from None
 
@@ -119,7 +125,14 @@ def rotate_refresh(db: Session, raw_refresh: str, settings, now: datetime) -> s.
     user = db.get(User, row.user_id)
     if user is None:
         raise _invalid_refresh()
-    row.revoked_at = to_db_time(now)
+    # 같은 토큰으로 동시에 요청해도 한 번만 성공하게 조건부로 폐기한다
+    revoked = db.execute(
+        update(RefreshToken).where(RefreshToken.id == row.id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=to_db_time(now))
+    ).rowcount
+    if revoked != 1:
+        db.rollback()
+        raise _invalid_refresh()
     pair = issue_tokens(db, user, settings, now)
     db.commit()
     return pair
@@ -144,7 +157,11 @@ def signup(db: Session, body: s.SignupIn, settings, now: datetime) -> s.TokenPai
     user = User(email=email, password_hash=hash_password(body.password), nickname=body.nickname.strip(),
                 created_at=to_db_time(now))
     db.add(user)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:  # 같은 이메일 가입이 동시에 들어온 경우
+        db.rollback()
+        raise AppError(409, "EMAIL_TAKEN", "이미 가입한 이메일입니다.") from None
     pair = issue_tokens(db, user, settings, now)
     db.commit()
     return pair
@@ -152,7 +169,8 @@ def signup(db: Session, body: s.SignupIn, settings, now: datetime) -> s.TokenPai
 
 def login(db: Session, body: s.LoginIn, settings, now: datetime) -> s.TokenPair:
     user = db.scalar(select(User).where(User.email == body.email.strip().lower()))
-    if user is None or not verify_password(user.password_hash, body.password):
+    ok = verify_password(user.password_hash if user else _DUMMY_HASH, body.password)
+    if user is None or not ok:
         raise AppError(401, "INVALID_CREDENTIALS", "이메일 또는 비밀번호가 맞지 않습니다.")
     pair = issue_tokens(db, user, settings, now)
     db.commit()
