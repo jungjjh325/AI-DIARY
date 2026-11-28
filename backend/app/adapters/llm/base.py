@@ -1,4 +1,4 @@
-"""LLM 인터페이스 (2단계 stub — 구현 단계에서 채운다)."""
+"""LLM 인터페이스. 서비스는 이 인터페이스만 알고 제공자(OpenAI·가짜 등)는 모른다."""
 from typing import Protocol
 
 
