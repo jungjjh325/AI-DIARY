@@ -1,6 +1,6 @@
 {
   "featureId": "F-001-backend-step1",
-  "phase": "verify",
+  "phase": "done",
   "blocked": null,
   "approvals": {
     "design": {
@@ -85,6 +85,13 @@
       "to": "verify",
       "actor": "ai",
       "note": "advance"
+    },
+    {
+      "at": "2026-11-28T10:17:56.463Z",
+      "from": "verify",
+      "to": "done",
+      "actor": "ai",
+      "note": "verify 통과"
     }
   ]
 }
