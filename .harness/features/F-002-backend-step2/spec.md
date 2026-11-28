@@ -11,8 +11,11 @@
 - `PUT /survey`는 즉시 응답하고 방 상태는 `building`이다. 인격 생성은 백그라운드에서 하고 끝나면 `built`, 3번 다 실패하면 `failed`. 실패한 방은 `POST /rooms/{id}/build`로 다시 시도한다.
 - 설문 답은 `/meta`의 모든 문항에 답해야 하고, 선택형 문항은 선택지 안의 값이어야 한다.
 - LLM은 `LLMClient` 인터페이스 뒤에 둔다. 구현은 OpenAI와 가짜(fake). `LLM_PROVIDER=fake`면 키 없이 정해진 답을 준다(프론트 개발용). 기본값은 `openai`이고 키·모델명이 없으면 한국어 안내와 함께 생성이 실패한다.
-- 설문용 프롬프트 `core/prompts/survey_prompt.txt`는 새로 쓴 초안이며 AI 담당 검토 대상으로 표시한다. 기존 `profile_prompt.txt`, `chat_prompt.txt`는 원문 그대로 옮긴다.
-- 대화 응답 형식 지시(`{"reply", "evidence_dates"}`)는 `chat_prompt.txt` 뒤에 서버가 덧붙인다. 설문 방에는 일기가 없으므로 근거는 항상 빈 목록이다.
+- **역할 분담(기획 보고서 역할표):** 설문용 프롬프트 문구와 대화 응답 형식 지시 문구·답변 품질은 AI 담당(지현석)의 몫이다. 백엔드는 두 파일의 자리와 최소한의 동작용 틀만 만든다.
+  - `core/prompts/survey_prompt.txt`: 자리표시자(`{{시작날짜}}`, `{{끝날짜}}`, `{{설문_문항과_답}}`)와 Profile JSON 출력 형식만 있는 틀. 파일 맨 위가 아니라 `core/prompts/README.md`에 "AI 담당 작성 필요"로 표시한다.
+  - `core/prompts/chat_output_instruction.txt`: 대화 때 `chat_prompt.txt` 뒤에 서버가 덧붙이는 응답 형식 지시(`{"reply", "evidence_dates"}`). 틀만 두고 문구는 AI 담당이 다듬는다.
+  - 테스트는 두 파일의 문구에 의존하지 않는다(파일 내용이 그대로 들어갔는지, 자리표시자가 모두 채워졌는지만 본다). 그래서 AI 담당이 문구를 고쳐도 테스트가 깨지지 않는다.
+- 기존 `profile_prompt.txt`, `chat_prompt.txt`는 원문 그대로 옮긴다. 설문 방에는 일기가 없으므로 근거는 항상 빈 목록이다.
 - 1단계 테스트 중 "아무 Bearer 값이나 통과", "모든 경로에 X-Mock"을 전제로 한 부분은 이번 단계에서 실제 동작에 맞게 고친다.
 
 ## 범위 밖 (Non-goals)
@@ -22,6 +25,8 @@
 - 사용자별 하루 횟수 제한 (7단계)
 - 실제 OpenAI API 호출 테스트 (테스트는 가짜 LLM만 사용)
 - 이메일 인증, 비밀번호 찾기
+- 설문 프롬프트·대화 응답 형식 지시의 문구 작성과 답변 품질 조정 (AI 담당 몫)
+- Claude SDK 구현체 (기획 메모의 "GPT/클로드 SDK"는 `LLMClient` 뒤에 나중에 추가)
 
 ## 완료 조건
 ### AC-001: 가입하면 토큰과 사용자 정보를 받는다
@@ -87,7 +92,7 @@
 ### AC-013: 임시 인격과 대화하면 답과 근거(빈 목록)를 받고 기록이 남는다
 - Given: `built` 상태의 설문 방
 - When: `POST /api/v1/rooms/{id}/chat`에 `{message, mood}`를 보낸다
-- Then: 200과 `{reply, evidence: []}`를 받고, `GET /api/v1/rooms/{id}/chat`에 사용자 메시지와 답이 순서대로 있다. LLM에 보낸 system 메시지는 채운 `chat_prompt.txt`로 시작하고 `{{`가 남아 있지 않으며 출력 형식 지시가 붙어 있다
+- Then: 200과 `{reply, evidence: []}`를 받고, `GET /api/v1/rooms/{id}/chat`에 사용자 메시지와 답이 순서대로 있다. LLM에 보낸 system 메시지는 채운 `chat_prompt.txt`로 시작하고 `{{`가 남아 있지 않으며 `chat_output_instruction.txt`의 내용이 그대로 들어 있다
 
 ### AC-014: 대화는 최근 10턴만 LLM에 보낸다
 - Given: 이미 12턴 대화한 설문 방

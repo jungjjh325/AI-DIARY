@@ -1,9 +1,12 @@
 {
   "featureId": "F-002-backend-step2",
-  "phase": "design_review",
+  "phase": "tests",
   "blocked": null,
   "approvals": {
-    "design": null,
+    "design": {
+      "at": "2026-11-28T10:37:29.348Z",
+      "by": "user"
+    },
     "tests": null
   },
   "build": {
@@ -35,6 +38,13 @@
       "to": "design_review",
       "actor": "ai",
       "note": "advance"
+    },
+    {
+      "at": "2026-11-28T10:37:29.353Z",
+      "from": "design_review",
+      "to": "tests",
+      "actor": "user",
+      "note": "approve design"
     }
   ]
 }

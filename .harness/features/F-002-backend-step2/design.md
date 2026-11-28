@@ -10,7 +10,8 @@ backend/app/
   deps.py              # get_current_user, get_db, get_llm, get_now
   core/
     validate.py  templates.py  profile.py  chat.py      # 순수 코드
-    prompts/ profile_prompt.txt  chat_prompt.txt (원문 복사)  survey_prompt.txt (새 초안)  README.md
+    prompts/ profile_prompt.txt  chat_prompt.txt (원문 복사)
+             survey_prompt.txt  chat_output_instruction.txt (AI 담당 작성, 백엔드는 틀만)  README.md(파일별 담당·자리표시자)
   adapters/llm/ base.py  fake.py  openai_client.py  __init__.py(make_llm)
   services/ auth.py  survey.py  persona.py  room.py  chat.py
   routers/  account.py(인증·사용자·설문)  rooms.py(방·대화)  meta.py  diaries.py  couple.py
@@ -72,10 +73,11 @@ def load_prompt(name: str) -> str;  def render_template(template: str, values: d
 
 # core/chat.py
 MAX_TURNS = 10
-OUTPUT_INSTRUCTION: str        # 응답 형식 지시 {"reply": "...", "evidence_dates": ["YYYY-MM-DD"]}
 def build_system_prompt(profile: Profile, start: str, end: str, mood: str, today: str,
                         diaries: list[tuple[str, str]]) -> str
-    # = render(chat_prompt.txt) + "\n\n" + OUTPUT_INSTRUCTION + "\n\n[근거로 고를 수 있는 일기]\n" + (일기 목록 또는 "(없음)")
+    # = render(chat_prompt.txt) + "\n\n" + load_prompt("chat_output_instruction.txt")
+    #   + "\n\n[근거로 고를 수 있는 일기]\n" + ("[날짜]\n본문" 목록 또는 "(없음)")
+    # 응답 형식 지시 문구는 파일(AI 담당)에 있고 코드에는 없다
 def parse_reply(raw: str, allowed_dates: set[str]) -> tuple[str, list[str]]
     # JSON이고 reply가 문자열이면 (reply, 방에 있는 날짜만 순서 유지·중복 제거), 아니면 (raw.strip(), [])
 
@@ -92,7 +94,7 @@ MAX_ATTEMPTS = 3
 class ProfileBuildError(RuntimeError)
 def request_profile(prompt: str, llm: LLMClient) -> Profile                # json_mode, 3회
 def find_missing_evidence(profile: Profile, contents: list[str]) -> list[str]
-def survey_prompt(answers: dict, questions: list[dict], survey_date: str) -> str
+def survey_prompt(answers: dict, questions: list[dict], survey_date: str) -> str   # survey_prompt.txt에 {{시작날짜}}={{끝날짜}}=작성일, {{설문_문항과_답}}="Q. 문항\nA. 답" 목록
 def neutralize_survey_profile(profile: Profile) -> Profile                 # 근거 문장·사건 기록 [], 추정 True
 def run_build(session_factory, llm: LLMClient, room_id: int) -> None       # 백그라운드. LLM 호출 중 DB 트랜잭션 없음
 
@@ -146,6 +148,14 @@ HTTP 변경 (응답 모델은 1단계와 같다):
 - 인격 생성 실패(3회 형식 오류, LLMError)는 응답 에러가 아니라 방 `status=failed`로 알린다.
 - 대화 중 LLM 실패 시 사용자 메시지도 저장하지 않는다(기록은 둘 다 성공했을 때 한 번에 커밋).
 - 프롬프트·일기·LLM 응답 원문은 로그에 남기지 않는다. 실패 로그는 방 id와 예외 종류만.
+
+## 역할 분담
+
+| 부분 | 담당 | 이번 단계에서 백엔드가 하는 일 |
+|---|---|---|
+| `survey_prompt.txt` 문구 | AI(지현석) | 자리표시자와 출력 JSON 형식만 있는 틀 |
+| `chat_output_instruction.txt` 문구·답변 품질 | AI(지현석) | 형식 지시 틀, 파싱·근거 필터·실패 처리 |
+| 프롬프트 조립·LLM 호출·저장·상태 전이 | 백엔드 | 전부 |
 
 ## 의존성
 
