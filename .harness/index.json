@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "nextSeq": 3,
-  "active": "F-002-backend-step2",
+  "nextSeq": 4,
+  "active": "F-003-mongodb-migration",
   "features": [
     {
       "id": "F-001-backend-step1",
@@ -12,6 +12,11 @@
       "id": "F-002-backend-step2",
       "title": "TimeRoom 백엔드 2단계: 인증(가입·로그인·토큰 갱신·로그아웃·탈퇴), /meta, core 이식(validate·templates·profile·prompts), LLM ",
       "createdAt": "2026-11-28T10:27:14.237Z"
+    },
+    {
+      "id": "F-003-mongodb-migration",
+      "title": "TimeRoom 백엔드 3단계: MongoDB 전환 — SQLAlchemy·Alembic·MySQL 제거, PyMongo Async, 컬렉션·인덱스, 저장 로직 이식, 기존 가입→",
+      "createdAt": "2026-12-05T13:29:31.815Z"
     }
   ]
 }

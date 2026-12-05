@@ -1,0 +1,26 @@
+{
+  "featureId": "F-003-mongodb-migration",
+  "phase": "spec",
+  "blocked": null,
+  "approvals": {
+    "design": null,
+    "tests": null
+  },
+  "build": {
+    "currentTask": null,
+    "attempts": {},
+    "completed": []
+  },
+  "verify": {
+    "reviewRounds": 0
+  },
+  "history": [
+    {
+      "at": "2026-12-05T13:29:31.816Z",
+      "from": "new",
+      "to": "spec",
+      "actor": "ai",
+      "note": "new"
+    }
+  ]
+}
