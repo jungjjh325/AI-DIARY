@@ -1,6 +1,6 @@
 {
   "featureId": "F-003-mongodb-migration",
-  "phase": "spec",
+  "phase": "design",
   "blocked": null,
   "approvals": {
     "design": null,
@@ -21,6 +21,13 @@
       "to": "spec",
       "actor": "ai",
       "note": "new"
+    },
+    {
+      "at": "2026-12-05T13:33:58.884Z",
+      "from": "spec",
+      "to": "design",
+      "actor": "ai",
+      "note": "advance"
     }
   ]
 }
