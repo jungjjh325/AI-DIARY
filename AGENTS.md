@@ -17,6 +17,11 @@
     - 개인정보 안내문을 클라우드용(서버 경유, 파일 미저장)으로 바꿔 표시한다.
     - 키·모델·비밀번호는 Streamlit Secrets로만 받는다 (코드/저장소에 넣지 않음).
     그 외 웹 프레임워크, 외부 서비스, 벡터 DB는 여전히 금지.
+  - **웹 백엔드 (`backend/`, 2026-12 추가):** 동아리 앱을 웹으로 만들기 위해 FastAPI 백엔드를 허용한다.
+    - 의존성은 `backend/requirements.txt`에만 둔다 (fastapi, uvicorn, httpx, itsdangerous). 루트 requirements.txt는 그대로.
+    - 외부 서비스는 카카오 로그인 REST API만 허용 (kauth.kakao.com, kapi.kakao.com). 동의항목은 닉네임·프로필 사진만.
+    - 카카오 키·시크릿·세션 시크릿은 환경변수로만 받는다 (`backend/config.py`). 카카오 토큰은 저장하지 않는다.
+    - DB는 파이썬 기본 `sqlite3`. 테스트는 httpx.MockTransport로 카카오 호출을 대체한다.
   - 데모 UI에는 검증·프로필 생성·대화 로직을 복붙하지 않고 validate / profile_builder / chat 모듈을 재사용한다.
 
 ## 검증 규칙 (validate.py)
