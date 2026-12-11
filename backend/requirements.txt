@@ -1,0 +1,7 @@
+# 웹 백엔드 전용 의존성 (Streamlit 데모는 루트 requirements.txt만 쓴다)
+fastapi>=0.115
+uvicorn[standard]>=0.30
+httpx>=0.27
+itsdangerous>=2.1
+python-dotenv>=1.0
+pytest>=8.0

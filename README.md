@@ -6,6 +6,7 @@
 > 3. `streamlit run app.py` → 브라우저에서 **📘 샘플로 시작** → 프로필 만들기 → 대화
 >
 > 인터넷 주소로 공개하려면 → [DEPLOY.md](DEPLOY.md) (Streamlit Community Cloud, 비밀번호 잠금 포함)
+> 웹 앱 백엔드(FastAPI, 카카오 로그인) → [backend/README.md](backend/README.md)
 
 내가 쓴 일기 20편 이상을 분석해 "그 시기의 나" 프로필(`profile.json`)을 만들고,
 그 프로필로 과거의 나처럼 말하는 상대와 터미널에서 대화하는 프로그램입니다.
@@ -132,5 +133,6 @@ templates.py        {{자리표시자}} 치환 도구
 llm.py              환경변수에서 OpenAI 클라이언트/모델 읽기
 prompts/            프로필 생성/대화 프롬프트
 samples/            샘플 일기
+backend/            웹 백엔드 (FastAPI, 카카오 로그인) — backend/README.md
 tests/              테스트
 ```
